@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 협업 채팅방</title>
+<meta name="theme-color" content="#111214">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --ok: #15803D;
+  --ok-bg: #DCFCE7;
+  --warn: #B45309;
+  --warn-bg: #FEF3C7;
+  --muse: #2563EB;
+  --claude: #C2410C;
+  --gemini: #4F46E5;
+  --gpt: #0F766E;
+  --grok: #374151;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .08);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --ok: #4ADE80;
+    --ok-bg: rgb(74 222 128 / .16);
+    --warn: #FBBF24;
+    --warn-bg: rgb(251 191 36 / .16);
+    --muse: #60A5FA;
+    --claude: #FB923C;
+    --gemini: #818CF8;
+    --gpt: #2DD4BF;
+    --grok: #D1D5DB;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px 0;
+}
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.header .sub {
+  font-size: 12px;
+  color: var(--quiet);
+}
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+textarea, input[type="text"] {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 12px 14px;
+  border-radius: 12px;
+  resize: vertical;
+  appearance: none;
+}
+textarea:focus, input[type="text"]:focus {
+  box-shadow: 0 0 0 2px var(--key);
+}
+textarea::placeholder { color: var(--faint); }
+.strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+.chip:active, .btn:active { transform: scale(.97); }
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.btn.primary {
+  background: var(--key);
+  color: var(--on-key);
+  flex: 1;
+  min-width: 160px;
+}
+.btn.small {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--quiet);
+  padding: 0 8px;
+}
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.history-row::-webkit-scrollbar { display: none; }
+.user-bubble {
+  align-self: flex-end;
+  background: var(--key);
+  color: var(--on-key);
+  border-radius: 18px 18px 6px 18px;
+  padding: 12px 15px;
+  max-width: 92%;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.user-meta {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--quiet);
+  margin-top: -6px;
+}
+.ai-card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ai-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ai-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+.ai-role {
+  font-size: 12px;
+  color: var(--quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--quiet);
+}
+.badge.done { background: var(--ok-bg); color: var(--ok); }
+.badge.copied { background: var(--warn-bg); color: var(--warn); }
+.prompt-box {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.summary-box {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.bar {
+  flex: 1;
+  height: 6px;
+  background: var(--fill);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar > div {
+  height: 100%;
+  background: var(--key);
+  border-radius: 999px;
+  transition: width 180ms ease-out;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  z-index: 50;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.notice {
+  font-size: 12px;
+  color: var(--quiet);
+  line-height: 1.5;
+}
+@media (min-width: 720px) {
+  .ai-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+@media (max-width: 719px) {
+  .ai-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>AI 협업 채팅방</h1>
+      <div class="sub">역할별 답변을 모아 클로드가 최종 보고해요</div>
+    </div>
+    <button class="btn small" id="newBtn" type="button">새 요청</button>
+  </div>
+
+  <div class="card" id="composer">
+    <div class="label">무엇을 같이 진행할까요?</div>
+    <textarea id="taskInput" rows="3" placeholder="예: 크몽 상권분석 리포트 첫 주문 받는 방법과 홍보 문구 정리해 줘"></textarea>
+
+    <div class="label">작업 유형</div>
+    <div class="strip" id="modeStrip"></div>
+
+    <div class="label">참여할 AI (잘하는 파트 자동 배분)</div>
+    <div class="strip" id="aiToggleStrip"></div>
+
+    <div class="row">
+      <button class="btn primary" id="createBtn" type="button">역할 배분 만들기</button>
+      <button class="btn" id="micBtn" type="button">말로 입력</button>
+      <button class="btn" id="installBtn" type="button" style="display:none;">폰 홈에 설치</button>
+    </div>
+    <div class="notice">각 AI는 보안상 외부 자동 호출이 막혀 있어, 역할별 질문을 복사해 각 AI 창에 붙여 넣고 답변을 모아 한 번에 취합해요. 간단한 요청은 AI를 2~3곳만 골라 보내면 사용량을 아껴요.</div>
+  </div>
+
+  <div class="history-row" id="historyRow"></div>
+
+  <div id="threadArea" style="display:flex;flex-direction:column;gap:12px;"></div>
+</div>
+
+<div class="toast" id="toast">복사했어요</div>
+
+<script>
+const AI_LIST = [
+  { id: 'muse', name: '뮤즈', url: 'https://muse.ai/', color: 'var(--muse)', baseRole: '실행·운영·다음 단계' },
+  { id: 'claude', name: '클로드', url: 'https://claude.ai/', color: 'var(--claude)', baseRole: '구조화·문서·코드' },
+  { id: 'gemini', name: '제미나이', url: 'https://gemini.google.com/', color: 'var(--gemini)', baseRole: '자료 조사·비교·요약' },
+  { id: 'gpt', name: '지피티', url: 'https://chatgpt.com/', color: 'var(--gpt)', baseRole: '아이디어·문구·검토' },
+  { id: 'grok', name: '그록', url: 'https://grok.com/', color: 'var(--grok)', baseRole: '최신 트렌드·실시간 반응' }
+];
+
+const MODES = [
+  { id: 'auto', label: '자동 배분' },
+  { id: 'biz', label: '사업·부업' },
+  { id: 'doc', label: '문서·코드' },
+  { id: 'research', label: '리서치·분석' },
+  { id: 'content', label: '홍보·콘텐츠' }
+];
+
+const ROLE_GUIDE = {
+  auto: {
+    muse: ['실행 체크리스트·운영 담당', '바로 실행할 수 있는 단계별 체크리스트와 우선순위, 주의할 운영 포인트를 5줄 이내로 정리해 줘.'],
+    claude: ['전체 구조·설계 담당', '핵심 구조와 논리적인 프레임, 놓치기 쉬운 예외 조건과 완성본 초안을 깔끔하게 설계해 줘.'],
+    gemini: ['자료 조사·근거 담당', '객관적 근거, 비교 기준, 수치·사례 중심으로 핵심 정보를 표나 항목으로 간결하게 조사·정리해 줘.'],
+    gpt: ['아이디어·문구 다듬기 담당', '사람이 바로 반응할 만한 쉬운 표현, 대안 아이디어 3가지, 실전 적용용 문구로 다듬어 줘.'],
+    grok: ['최신 흐름·리스크 점검 담당', '최근 시장 반응·트렌드 변화와 반대로 실패하는 흔한 이유(리스크)를 직설적으로 짚어 줘.']
+  },
+  biz: {
+    muse: ['운영·수익화 실행 담당', '혼자 부업으로 AI만 써서 운영한다는 조건에서 바로 실행할 행동 순서와 돈·시간 아끼는 팁을 정리해 줘.'],
+    claude: ['상품 설계·가격 구조 담당', '고객이 바로 지갑을 열게 만드는 상품 구성, 가격·옵션 설계, 거절 사유를 줄이는 구조를 짜 줘.'],
+    gemini: ['시장·경쟁사 비교 담당', '비슷한 서비스들의 실제 가격대·차별점·고객 불만 포인트를 비교 정리해 줘.'],
+    gpt: ['세일즈 문구·FAQ 담당', '상세페이지 첫 3줄 후킹 문구, 자주 묻는 질문 3개, 답변 템플릿을 바로 쓸 수 있게 써 줘.'],
+    grok: ['최신 수요·리스크 점검 담당', '요즘 사람들이 이 분야에 실제 돈을 쓰는 이유와 플랫폼 제재·환불 같은 리스크를 짚어 줘.']
+  },
+  doc: {
+    muse: ['작업 순서·검수 체크 담당', '완성까지 필요한 작업 순서와 제출 전 체크리스트를 짧고 명확하게 만들어 줘.'],
+    claude: ['핵심 초안·코드 작성 담당', '바로 복사해 쓸 수 있는 정확한 구조·코드·문서 초안을 군더더기 없이 작성해 줘.'],
+    gemini: ['레퍼런스·규격 확인 담당', '필요한 기준, 공식 가이드, 놓치면 오류 나는 규격·예외사항을 정리해 줘.'],
+    gpt: ['가독성·표현 다듬기 담당', '복잡한 내용을 비전문가도 3초 만에 이해하도록 요약·표현 개선하고 더 나은 대안 2가지를 제시해 줘.'],
+    grok: ['반례·엣지케이스 점검 담당', '이 방식이 실제 환경에서 깨지거나 불편해지는 지점과 최신 대안을 빠르게 짚어 줘.']
+  },
+  research: {
+    muse: ['의사결정 실행안 담당', '조사 결과를 바탕으로 당장 오늘·이번 주에 무엇을 결정하고 움직여야 하는지 정리해 줘.'],
+    claude: ['분석 프레임·결론 도출 담당', '수집할 핵심 지표와 판단 기준을 세우고, 장단점과 조건부 결론을 논리적으로 도출해 줘.'],
+    gemini: ['사실·데이터 수집 담당', '확인 가능한 공식 사실, 수치, 출처 기반 비교 항목을 빠짐없이 정리해 줘. 추측은 추측이라고 표시해 줘.'],
+    gpt: ['보고서 요약·질문 확장 담당', '핵심 내용을 한 장 요약으로 압축하고, 추가로 꼭 확인해야 할 핵심 질문 3개를 뽑아 줘.'],
+    grok: ['실제 후기·여론 탐색 담당', '실사용자들의 생생한 불만·칭찬 포인트와 최근 이슈가 있는지 가감 없이 정리해 줘.']
+  },
+  content: {
+    muse: ['발행 일정·채널 운영 담당', '최소 시간으로 꾸준히 올리는 발행 순서와 성과 확인 기준을 정리해 줘.'],
+    claude: ['스토리라인·뼈대 설계 담당', '끝까지 읽히게 만드는 글·영상의 뼈대와 핵심 전환 구조를 설계해 줘.'],
+    gemini: ['키워드·주제 발굴 담당', '검색 유입이나 관심이 몰리는 핵심 키워드와 참고 사례를 정리해 줘.'],
+    gpt: ['제목·본문 카피라이팅 담당', '클릭을 부르는 제목 5개와 자연스러운 본문 초안, 마지막 행동 유도 문구를 써 줘.'],
+    grok: ['요즘 반응 좋은 각도 담당', '지금 SNS·커뮤니티에서 반응이 잘 터지는 톤과 피해야 할 진부한 표현을 짚어 줘.']
+  }
+};
+
+const INDEX_KEY = 'ai_hub_index';
+const ACTIVE_KEY = 'ai_hub_active';
+const DEFAULT_SEED_ID = 's_demo_kmong';
+
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function saveJSON(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+function buildPrompt(aiId, task, mode) {
+  const pair = (ROLE_GUIDE[mode] && ROLE_GUIDE[mode][aiId]) || ROLE_GUIDE.auto[aiId];
+  return {
+    role: pair[0],
+    text: `[요청 주제]\n${task}\n\n[네가 맡은 역할: ${pair[0]}]\n${pair[1]}\n\n* 네 역할 범위만, 다른 AI와 겹치지 말고 한국어로 최대 5줄. 추측은 추측이라고 표시해 줘.`
+  };
+}
+
+const PREF_KEY = 'ai_hub_pref';
+const pref0 = loadJSON(PREF_KEY, null) || {};
+function savePref() {
+  localStorage.setItem(PREF_KEY, JSON.stringify({ mode: state.mode, selected: state.selected }));
+}
+let state = {
+  mode: pref0.mode || 'biz',
+  selected: (Array.isArray(pref0.selected) && pref0.selected.length) ? pref0.selected : ['muse', 'claude', 'gemini', 'gpt', 'grok'],
+  index: loadJSON(INDEX_KEY, null),
+  activeId: localStorage.getItem(ACTIVE_KEY) || ''
+};
+
+if (!state.index || !Array.isArray(state.index) || state.index.length === 0) {
+  const demoTask = '새 서비스 첫 주문 받는 방법과 홍보 문구';
+  const demo = {
+    id: DEFAULT_SEED_ID,
+    task: demoTask,
+    mode: 'biz',
+    createdAt: '2026-12-28',
+    ais: ['muse', 'claude', 'gemini', 'gpt', 'grok']
+  };
+  saveJSON('ai_hub_session_' + demo.id, demo);
+  state.index = [{ id: demo.id, title: '크몽 첫 주문·홍보 전략', createdAt: demo.createdAt }];
+  state.activeId = demo.id;
+  saveJSON(INDEX_KEY, state.index);
+  localStorage.setItem(ACTIVE_KEY, state.activeId);
+}
+
+if (!state.activeId || !state.index.some(x => x.id === state.activeId)) {
+  state.activeId = state.index[0].id;
+}
+
+function getSession(id) {
+  return loadJSON('ai_hub_session_' + id, null);
+}
+function getReply(sessionId, aiId) {
+  return localStorage.getItem(`ai_hub_reply_${sessionId}_${aiId}`) || '';
+}
+function getStatus(sessionId, aiId) {
+  const rep = getReply(sessionId, aiId).trim();
+  if (rep) return 'done';
+  return localStorage.getItem(`ai_hub_status_${sessionId}_${aiId}`) || 'wait';
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+function selectTextElement(el) {
+  if (!el) return;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+function copyText(text, label, targetEl) {
+  let ok = false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) {}
+  if (ok) {
+    showToast(label || '복사했어요');
+  } else {
+    if (targetEl) selectTextElement(targetEl);
+    showToast('선택된 문구를 길게 눌러 복사해 주세요');
+  }
+}
+
+function renderComposer() {
+  const modeStrip = document.getElementById('modeStrip');
+  modeStrip.innerHTML = MODES.map(m =>
+    `<button type="button" class="chip ${state.mode === m.id ? 'active' : ''}" data-mode="${m.id}">${m.label}</button>`
+  ).join('');
+  modeStrip.querySelectorAll('button').forEach(b => {
+    b.onclick = () => { state.mode = b.dataset.mode; savePref(); renderComposer(); };
+  });
+
+  const aiStrip = document.getElementById('aiToggleStrip');
+  aiStrip.innerHTML = AI_LIST.map(a => {
+    const on = state.selected.includes(a.id);
+    return `<button type="button" class="chip ${on ? 'active' : ''}" data-ai="${a.id}"><span class="dot" style="background:${on ? 'var(--on-key)' : a.color}"></span>${a.name}</button>`;
+  }).join('');
+  aiStrip.querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.ai;
+      if (state.selected.includes(id)) {
+        if (state.selected.length > 1) state.selected = state.selected.filter(x => x !== id);
+      } else {
+        state.selected = [...state.selected, id];
+      }
+      savePref();
+      renderComposer();
+    };
+  });
+}
+
+function renderHistory() {
+  const row = document.getElementById('historyRow');
+  row.innerHTML = state.index.map(item =>
+    `<button type="button" class="chip ${item.id === state.activeId ? 'active' : ''}" data-sid="${item.id}">${escapeHtml(item.title)}</button>`
+  ).join('');
+  row.querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      state.activeId = b.dataset.sid;
+      localStorage.setItem(ACTIVE_KEY, state.activeId);
+      renderThread();
+      renderHistory();
+    };
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function buildCombinedText(session) {
+  const lines = [`[주제] ${session.task}`, ''];
+  let count = 0;
+  session.ais.forEach(aiId => {
+    const ai = AI_LIST.find(x => x.id === aiId);
+    const rep = getReply(session.id, aiId).trim();
+    if (rep) {
+      count++;
+      const role = buildPrompt(aiId, session.task, session.mode).role;
+      lines.push(`■ ${ai.name} (${role})\n${rep}\n`);
+    }
+  });
+  return { count, text: count ? lines.join('\n').trim() : '' };
+}
+
+function renderThread() {
+  const area = document.getElementById('threadArea');
+  const session = getSession(state.activeId);
+  if (!session) { area.innerHTML = ''; return; }
+
+  const total = session.ais.length;
+  const doneCount = session.ais.filter(id => getReply(session.id, id).trim()).length;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+  const modeLabel = (MODES.find(m => m.id === session.mode) || MODES[0]).label;
+
+  const cardsHtml = session.ais.map(aiId => {
+    const ai = AI_LIST.find(x => x.id === aiId);
+    const p = buildPrompt(aiId, session.task, session.mode);
+    const rep = getReply(session.id, aiId);
+    const st = getStatus(session.id, aiId);
+    const badgeLabel = st === 'done' ? '답변 완료' : (st === 'copied' ? '전달됨' : '대기');
+    const badgeCls = st === 'done' ? 'badge done' : (st === 'copied' ? 'badge copied' : 'badge');
+
+    return `
+      <div class="ai-card" data-card="${aiId}">
+        <div class="ai-head">
+          <div class="ai-name-wrap">
+            <span class="dot" style="background:${ai.color}"></span>
+            <div>
+              <div class="ai-name">${ai.name}</div>
+              <div class="ai-role">${escapeHtml(p.role)}</div>
+            </div>
+          </div>
+          <span class="${badgeCls}" data-badge="${aiId}">${badgeLabel}</span>
+        </div>
+
+        <div class="prompt-box" data-promptbox="${aiId}">${escapeHtml(p.text)}</div>
+
+        <div class="row">
+          <button type="button" class="btn small" data-copy="${aiId}">질문 복사</button>
+          <a class="btn small" href="${ai.url}" target="_blank" rel="noopener">${ai.name} 열기</a>
+        </div>
+
+        <textarea rows="3" data-reply="${aiId}" placeholder="${ai.name} 답변을 여기에 붙여 넣으면 자동 저장·취합돼요">${escapeHtml(rep)}</textarea>
+      </div>
+    `;
+  }).join('');
+
+  const combined = buildCombinedText(session);
+  const summaryHtml = `
+    <div class="card">
+      <div class="ai-head">
+        <div class="label" style="color:var(--text);font-size:15px;">클로드 최종 보고용 취합본</div>
+        <span class="badge ${combined.count ? 'done' : ''}">${combined.count} / ${total} 취합됨</span>
+      </div>
+      <div class="summary-box" id="summaryBox">${combined.count ? escapeHtml(combined.text) : '각 AI 답변을 붙여 넣으면 이곳에 역할별로 자동 정리돼요.'}</div>
+      <div class="row">
+        <button type="button" class="btn primary" id="copySummaryBtn" ${combined.count ? '' : 'disabled style="opacity:.45;"'}>취합본 전체 복사</button>
+        <button class="btn" type="button" id="copyFinalPromptBtn">요약용 질문 복사</button>
+      </div>
+    </div>
+  `;
+
+  area.innerHTML = `
+    <div class="user-bubble">${escapeHtml(session.task)}</div>
+    <div class="user-meta">${modeLabel} · ${session.createdAt}</div>
+
+    <div class="card" style="padding:12px 16px;">
+      <div class="progress">
+        <span>응답 취합 진행률</span>
+        <strong style="color:var(--text);">${doneCount} / ${total}곳</strong>
+      </div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+    </div>
+
+    <div class="ai-grid">${cardsHtml}</div>
+    ${summaryHtml}
+  `;
+
+  area.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.onclick = () => {
+      const aiId = btn.dataset.copy;
+      const ai = AI_LIST.find(x => x.id === aiId);
+      const p = buildPrompt(aiId, session.task, session.mode);
+      const el = area.querySelector(`[data-promptbox="${aiId}"]`);
+      copyText(p.text, `${ai.name}용 질문 복사됨`, el);
+      if (!getReply(session.id, aiId).trim()) {
+        localStorage.setItem(`ai_hub_status_${session.id}_${aiId}`, 'copied');
+        const b = area.querySelector(`[data-badge="${aiId}"]`);
+        if (b) { b.textContent = '전달됨'; b.className = 'badge copied'; }
+      }
+    };
+  });
+
+  area.querySelectorAll('[data-reply]').forEach(ta => {
+    ta.addEventListener('input', () => {
+      const aiId = ta.dataset.reply;
+      localStorage.setItem(`ai_hub_reply_${session.id}_${aiId}`, ta.value);
+      const st = getStatus(session.id, aiId);
+      const b = area.querySelector(`[data-badge="${aiId}"]`);
+      if (b) {
+        b.textContent = st === 'done' ? '답변 완료' : (st === 'copied' ? '전달됨' : '대기');
+        b.className = st === 'done' ? 'badge done' : (st === 'copied' ? 'badge copied' : 'badge');
+      }
+      const c = buildCombinedText(session);
+      const box = document.getElementById('summaryBox');
+      if (box) box.textContent = c.count ? c.text : '각 AI 답변을 붙여 넣으면 이곳에 역할별로 자동 정리돼요.';
+      const copyBtn = document.getElementById('copySummaryBtn');
+      if (copyBtn) {
+        copyBtn.disabled = !c.count;
+        copyBtn.style.opacity = c.count ? '1' : '.45';
+      }
+    });
+  });
+
+  const copySummaryBtn = document.getElementById('copySummaryBtn');
+  if (copySummaryBtn) {
+    copySummaryBtn.onclick = () => {
+      const c = buildCombinedText(session);
+      if (c.text) copyText(c.text, '최종 취합본 복사됨', document.getElementById('summaryBox'));
+    };
+  }
+}
+
+document.getElementById('createBtn').onclick = () => {
+  const input = document.getElementById('taskInput');
+  const text = input.value.trim();
+  if (!text) { input.focus(); showToast('요청할 내용을 먼저 적어 주세요'); return; }
+  const id = 's_' + Date.now();
+  const title = text.length > 14 ? text.slice(0, 14) + '…' : text;
+  const now = new Date();
+  const ds = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const session = { id, task: text, mode: state.mode, createdAt: ds, ais: [...state.selected] };
+  saveJSON('ai_hub_session_' + id, session);
+  state.index = [{ id, title, createdAt: ds }, ...state.index].slice(0, 20);
+  state.activeId = id;
+  saveJSON(INDEX_KEY, state.index);
+  localStorage.setItem(ACTIVE_KEY, id);
+  input.value = '';
+  renderHistory();
+  renderThread();
+  showToast('역할별 질문이 준비됐어요');
+};
+
+document.getElementById('newBtn').onclick = () => {
+  document.getElementById('taskInput').focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+renderComposer();
+renderHistory();
+renderThread();
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById('installBtn');
+  if (btn) {
+    btn.style.display = 'inline-flex';
+    btn.onclick = async () => {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btn.style.display = 'none';
+    };
+  }
+});
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'copyFinalPromptBtn') {
+    const s = getSession(state.activeId);
+    const c = s ? buildCombinedText(s) : { count: 0, text: '' };
+    if (!c.count) { showToast('먼저 AI 답변을 하나 이상 넣어 주세요'); return; }
+    const promptText = `아래 5개 AI가 역할별로 답한 내용을 중복 없이 합쳐서 ① 최종 결론 ② 바로 할 일 순서 ③ 주의할 점으로 간결하게 정리해 줘.\n\n${c.text}`;
+    copyText(promptText, '최종 요약용 질문 복사됨', document.getElementById('summaryBox'));
+  }
+});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+
+(function() {
+  const micBtn = document.getElementById('micBtn');
+  if (!micBtn) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    micBtn.style.display = 'none';
+    return;
+  }
+  let rec = null;
+  let listening = false;
+  micBtn.onclick = () => {
+    if (listening && rec) { rec.stop(); return; }
+    rec = new SR();
+    rec.lang = 'ko-KR';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    listening = true;
+    micBtn.textContent = '듣는 중…';
+    rec.onresult = (ev) => {
+      const spoken = ev.results[0][0].transcript;
+      const input = document.getElementById('taskInput');
+      if (input) input.value = (input.value ? input.value + ' ' : '') + spoken;
+      showToast('말씀하신 내용을 입력했어요');
+    };
+    rec.onerror = () => showToast('음성 인식을 다시 시도해 주세요');
+    rec.onend = () => { listening = false; micBtn.textContent = '말로 입력'; };
+    rec.start();
+  };
+})();
+
+
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'copyClaudeReportBtn') {
+    const s = getSession(state.activeId);
+    const c = s ? buildCombinedText(s) : { count: 0, text: '' };
+    if (!c.count) { showToast('먼저 AI 답변을 하나 이상 넣어 주세요'); return; }
+    const reportPrompt = `[클로드 최종 보고 요청]\n아래는 주제 "${s.task}"에 대해 각 AI가 역할별로 답한 결과야.\n중복을 빼고 서로 충돌하는 부분이 있으면 명확히 짚은 뒤, 내가 바로 결정하고 움직일 수 있게 아래 4칸으로 최종 보고서를 작성해 줘.\n\n1. 최종 결론 (3줄 요약)\n2. 바로 실행할 순서 (우선순위별)\n3. 주의할 점·리스크\n4. 추가로 확인이 필요한 질문\n\n---\n${c.text}`;
+    copyText(reportPrompt, '클로드 최종 보고 질문 복사됨', document.getElementById('summaryBox'));
+  }
+});
+
+</script>
+</body>
+</html>

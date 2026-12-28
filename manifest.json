@@ -1,0 +1,22 @@
+{
+  "name": "AI 협업 채팅방",
+  "short_name": "AI 협업방",
+  "description": "뮤즈·클로드·제미나이·지피티·그록에 역할별로 한 번에 요청하고 답변을 취합하는 채팅방",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F6F7F9",
+  "theme_color": "#111214",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
